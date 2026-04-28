@@ -540,6 +540,11 @@ void PowerAdvisor::setCompositeEnd(TimePoint compositeEndTime) {
 
 void PowerAdvisor::setDisplays(std::vector<DisplayId>& displayIds) {
     mDisplayIds = displayIds;
+
+    // Remove entries for displays that are no longer active to ensure resource cleanup.
+    std::erase_if(mDisplayTimingData, [&](const auto& item) {
+        return std::find(mDisplayIds.begin(), mDisplayIds.end(), item.first) == mDisplayIds.end();
+    });
 }
 
 void PowerAdvisor::setTotalFrameTargetWorkDuration(Duration targetDuration) {
