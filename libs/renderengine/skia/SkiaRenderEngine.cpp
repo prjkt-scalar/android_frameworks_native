@@ -398,6 +398,7 @@ void SkiaRenderEngine::finishRenderingAndAbandonContexts() {
     mTextureCache.clear();
     mActiveBlurSwapChains.clear();
     mPersistentBlurCache.clear();
+    mCompositionLayerSurface.reset();
 
     // Leftover textures may hold refs to backend-specific Skia contexts, which must be released
     // before ~SkiaGpuContext is called.
@@ -1141,13 +1142,31 @@ void SkiaRenderEngine::drawLayersInternal(
                 }
             }
             if (requiresCompositionLayer) {
-                activeSurface =
-                        context->createRenderTarget(dstSurface->imageInfo(), &dstSurface->props(),
-                                                    "CompositionLayer");
+                if (mInProtectedContext) {
+                    // Protected memory is limited, do not hold on to it.
+                    activeSurface =
+                            context->createRenderTarget(dstSurface->imageInfo(),
+                                                        &dstSurface->props(), "CompositionLayer");
+                } else {
+                    // Keep the surface across frames, it is not budgeted by Skia and would be
+                    // reallocated on every frame of a blur fade.
+                    if (!mCompositionLayerSurface ||
+                        mCompositionLayerSurface->imageInfo() != dstSurface->imageInfo() ||
+                        mCompositionLayerSurface->props() != dstSurface->props()) {
+                        mCompositionLayerSurface =
+                                context->createRenderTarget(dstSurface->imageInfo(),
+                                                            &dstSurface->props(),
+                                                            "CompositionLayer");
+                    }
+                    activeSurface = mCompositionLayerSurface;
+                }
                 canvas = mCapture.tryOffscreenCapture(activeSurface.get(), &offscreenCaptureState);
                 blurCompositionLayer = &layer;
                 break;
             }
+        }
+        if (!hasBlur && !display.skipBlurTracking) {
+            mCompositionLayerSurface.reset();
         }
         // Offscreen passes (e.g. screenshots, layer caching, region sampling) set
         // skipBlurTracking = true. Do not allocate or steal pipelined LayerSwapChains
