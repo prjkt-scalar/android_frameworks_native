@@ -315,7 +315,25 @@ sk_sp<SkImage> KawaseBlurDualFilterV2::generateTemporaryImage(
     const int requiredSurfaces =
             usesPreallocatedTextures ? (usesPipelinedRendering ? 6 : 4) : (filterPasses + 1);
 
-    if (!usesPreallocatedTextures) {
+    if (!usesPreallocatedTextures && !isProtected) {
+        // Surfaces from createRenderTarget are not budgeted, so Skia frees them on every frame.
+        // Keep some sized for the whole input and blur into their top-left corner, as is done with
+        // the preallocated textures.
+        const int baseWidth = std::max(input->width(), targetBlurRect.width());
+        const int baseHeight = std::max(input->height(), targetBlurRect.height());
+        for (int i = 0; i < requiredSurfaces; i++) {
+            const SkImageInfo info = input->imageInfo().makeWH(
+                    std::max(1, static_cast<int>(static_cast<float>(baseWidth) / kScales[i])),
+                    std::max(1, static_cast<int>(static_cast<float>(baseHeight) / kScales[i])));
+            if (!mCachedSurfaces[i] || mCachedSurfaces[i]->imageInfo() != info) {
+                mCachedSurfaces[i] =
+                        context->createRenderTarget(info, "DualKawaseV2_CachedBlurStep");
+            }
+            surfaces[i] = mCachedSurfaces[i];
+            imageInfos[i] = makeImageInfo(kScales[i]);
+        }
+        usesPreallocatedTextures = true;
+    } else if (!usesPreallocatedTextures) {
         for (int i = 0; i < kMaxSurfaces; i++) {
             surfaces[i] = filterPasses >= i
                     ? makeSurface(kScales[i], "DualKawaseV2_NonPreallocBlurStep")

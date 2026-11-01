@@ -95,6 +95,9 @@ private:
     AutoBackendTexture::CleanupManager& mTextureCleanupMgr;
     const SkiaCapture& mCapture;
 
+    // Unprotected blur surfaces kept across frames when the preallocated textures are not in use.
+    mutable sk_sp<SkSurface> mCachedSurfaces[kMaxDownscaleSurfaces];
+
     void blurInto(const sk_sp<SkSurface>& drawSurface, const int destWidth,
                   const sk_sp<SkImage>& readImage, const SkIRect& srcRect,
                   const bool inputEdgesNeedClamp, const float radius, const float alpha,
