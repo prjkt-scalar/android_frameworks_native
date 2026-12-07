@@ -386,6 +386,12 @@ void Scheduler::unregisterDisplay(PhysicalDisplayId displayId) {
         if (mForcedPacesetterDisplayId == displayId) {
             mForcedPacesetterDisplayId.reset();
         }
+
+        // Other threads require a registered pacesetter whenever mDisplayLock is released,
+        // which happens before promotePacesetterDisplay.
+        if (mPacesetterDisplayId == displayId) {
+            mPacesetterDisplayId = selectPacesetterDisplayLocked(std::nullopt);
+        }
     }
     promotePacesetterDisplay(kPromotionParams);
 
