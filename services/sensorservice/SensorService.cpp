@@ -1967,6 +1967,10 @@ status_t SensorService::registerClientListener(
         return BAD_VALUE;
     }
 
+    if (binder->localBinder() != nullptr) {
+        return INVALID_OPERATION;
+    }
+
     pid_t pid = IPCThreadState::self()->getCallingPid();
     uid_t uid = IPCThreadState::self()->getCallingUid();
 
