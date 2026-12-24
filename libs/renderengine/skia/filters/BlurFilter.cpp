@@ -83,6 +83,7 @@ SkPaint BlurFilter::setupBlurPaint(SkCanvas* canvas, const uint32_t blurRadius,
                                    sk_sp<SkImage> input) {
     SkPaint paint;
     paint.setAlphaf(blurAlpha);
+    paint.setDither(true);
 
     auto blurMatrix = getShaderTransform(canvas, blurRect, kInverseInputScale, zoomScale);
 
