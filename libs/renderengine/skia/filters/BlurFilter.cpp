@@ -86,6 +86,7 @@ void BlurFilter::drawBlurRegion(SkCanvas* canvas, const SkRRect& effectRegion,
 
     SkPaint paint;
     paint.setAlphaf(blurAlpha);
+    paint.setDither(true);
 
     auto blurMatrix = getShaderTransform(canvas, blurRect, kInverseInputScale, zoomScale);
 
