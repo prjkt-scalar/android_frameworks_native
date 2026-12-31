@@ -1158,6 +1158,8 @@ void SkiaRenderEngine::drawLayersInternal(
                                                             &dstSurface->props(),
                                                             "CompositionLayer");
                     }
+                    // Drop the saves of the previous frame.
+                    mCompositionLayerSurface->getCanvas()->restoreToCount(1);
                     activeSurface = mCompositionLayerSurface;
                 }
                 canvas = mCapture.tryOffscreenCapture(activeSurface.get(), &offscreenCaptureState);
